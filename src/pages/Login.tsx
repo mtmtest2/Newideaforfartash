@@ -181,13 +181,26 @@ function CompleteProfile({ redirect }: { redirect: string }) {
   )
 }
 
-function MethodTabs({ method, setMethod, otp }: { method: Method; setMethod: (m: Method) => void; otp: boolean | null }) {
+/** «ورود / عضویت»: light underline tabs (the page's main choice, not a second button bar). */
+function AuthTabs({ signup, go }: { signup: boolean; go: (to: string) => void }) {
   return (
-    <div className="seg seg-sm" role="tablist" aria-label="روش ورود">
-      <button type="button" role="tab" aria-selected={method === 'password'} className={method === 'password' ? 'on' : ''} onClick={() => setMethod('password')}>نام کاربری و رمز</button>
-      <button type="button" role="tab" aria-selected={method === 'otp'} className={method === 'otp' ? 'on' : ''} disabled={otp === false}
-        onClick={() => setMethod('otp')} title={otp === false ? 'به‌زودی فعال می‌شود' : undefined}>
-        کد پیامکی {otp === false && <span className="soon">به‌زودی</span>}
+    <div className="auth-tabs" role="tablist" aria-label="ورود یا عضویت">
+      <button type="button" role="tab" aria-selected={!signup} className={!signup ? 'on' : ''} onClick={() => go('/login')}>ورود</button>
+      <button type="button" role="tab" aria-selected={signup} className={signup ? 'on' : ''} onClick={() => go('/register')}>عضویت</button>
+    </div>
+  )
+}
+/** Secondary sign-in method under the form: "or" divider + one quiet button (like most sign-in pages). */
+function AltMethod({ method, setMethod, otp, label }: { method: Method; setMethod: (m: Method) => void; otp: boolean | null; label?: string }) {
+  const toOtp = method === 'password'
+  return (
+    <div className="auth-alt">
+      <span className="auth-or" aria-hidden="true">یا</span>
+      <button type="button" className="btn btn-ghost btn-block auth-alt-btn" disabled={toOtp && otp === false} aria-describedby={toOtp && otp === false ? 'otp-soon' : undefined}
+        onClick={() => setMethod(toOtp ? 'otp' : 'password')}>
+        {toOtp ? <Phone width={18} height={18} /> : <KeyIcon />}
+        {toOtp ? label ?? 'ورود با کد پیامکی' : 'ورود با نام کاربری و رمز'}
+        {toOtp && otp === false && <span className="soon" id="otp-soon">به‌زودی</span>}
       </button>
     </div>
   )
@@ -247,19 +260,15 @@ export default function Login() {
   return (
     <Frame aside={<LoginAside />}>
       {welcome ? <CompleteProfile redirect={welcome} /> : <>
-        <div className="seg" role="tablist" aria-label="ورود یا عضویت">
-          <button type="button" role="tab" aria-selected={!signup} className={!signup ? 'on' : ''} onClick={() => go('/login')}>ورود</button>
-          <button type="button" role="tab" aria-selected={signup} className={signup ? 'on' : ''} onClick={() => go('/register')}>عضویت</button>
-        </div>
+        <AuthTabs signup={signup} go={go} />
         {signup ? <>
           <RegisterForm next={next} />
-          {otp && <p className="alt-line">یا <button type="button" className="link-btn" onClick={() => { go('/login'); setMethod('otp') }}>با شمارهٔ موبایل عضو شوید</button></p>}
+          <AltMethod method="password" otp={otp} label="عضویت با شمارهٔ موبایل" setMethod={() => { go('/login'); setMethod('otp') }} />
         </> : <>
-          <MethodTabs method={method} setMethod={setMethod} otp={otp} />
           {method === 'password'
             ? <PasswordForm aud="member" next={next} title="ورود به حساب کاربری" text="با نام کاربری و رمز عبوری که موقع عضویت انتخاب کردید وارد شوید." submit="ورود به پنل" />
             : <OtpForm aud="member" next={next} onNewMember={setWelcome} />}
-          {otp === false && <p className="demo-note">ورود با کد پیامکی به‌زودی فعال می‌شود.</p>}
+          <AltMethod method={method} setMethod={setMethod} otp={otp} />
         </>}
         <p className="alt-line">استاد فرتاش هستید؟ <Link to="/staff/login/teacher">ورود اساتید</Link></p>
       </>}
@@ -293,12 +302,11 @@ export function StaffLogin() {
   return (
     <Frame staff aside={<StaffAside current={role} />}>
       <span className="pill staff-pill">{R ? `بخش ${R.who}` : 'بخش کارکنان'}</span>
-      <MethodTabs method={method} setMethod={setMethod} otp={otp} />
       {method === 'password'
         ? <PasswordForm aud="staff" next={next} title={R ? `${R.title} فرتاش` : 'ورود کارکنان فرتاش'}
             text={R?.text ?? 'با نام کاربری‌ای که مدیر آموزشگاه برایتان ساخته وارد شوید. بعد از ورود، پنل نقش شما باز می‌شود.'} submit={R ? `ورود به پنل ${R.who}` : 'ورود'} />
         : <OtpForm aud="staff" next={next} onNewMember={() => undefined} />}
-      {otp === false && <p className="demo-note">ورود با کد پیامکی به‌زودی فعال می‌شود.</p>}
+      <AltMethod method={method} setMethod={setMethod} otp={otp} />
       <p className="alt-line">زبان‌آموز هستید؟ <Link to="/login">ورود زبان‌آموزان</Link></p>
     </Frame>
   )
