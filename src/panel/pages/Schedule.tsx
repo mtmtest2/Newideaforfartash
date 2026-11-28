@@ -2,14 +2,14 @@ import { useSearchParams } from 'react-router-dom'
 import { fa } from '../../lib/fa'
 import { addDays, startOfWeek, formatDate, formatTime, jDate, MONTHS, sameDay, WEEKDAYS } from '../../lib/jalali'
 import { COURSES, sessionsBetween, type Course } from '../data'
-import { usePanel } from '../context'
+import { MySchedule } from '../../staff/school/mine'
 import { Icon } from '../ui'
 
 const HOURS = [8, 10, 12, 14, 16, 18, 20]
 
+/** The real timetable from the supervisor (see src/staff/school/mine.tsx). WeekSchedule below is the demo view. */
 export default function Schedule() {
-  const { demo } = usePanel()
-  return <WeekSchedule now={demo.now} />
+  return <MySchedule as="member" />
 }
 
 /** Week grid (desktop) + agenda (phones). Used by both panels; the teacher passes their own courses. */

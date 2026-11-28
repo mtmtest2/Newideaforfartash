@@ -16,7 +16,8 @@ const { accounts, sessionCookies, testIp } = require('./e2e-accounts.cjs')
   }
   for (const [w, h] of [[1440, 900], [390, 844]]) for (const theme of ['light', 'dark']) for (const path of ['/', '/teachers', '/magazine', '/magazine/english-speaking-skills', '/teachers/arman-kiani', '/languages/english', '/events', '/no-such-page', '/placement', '/login', '/panel', '/panel/courses', '/panel/schedule', '/panel/assignments', '/panel/recordings', '/panel/certificates', '/panel/payments', '/panel/support', '/panel/profile', '/panel/messages?t=g-en-b1',
     '/teacher', '/teacher/classes', '/teacher/classes?id=en-b1', '/teacher/schedule', '/teacher/assignments', '/teacher/assignments?task=a4', '/teacher/attendance', '/teacher/messages?t=g-en-b1', '/teacher/profile', '/reception', '/reception/classes', '/reception/classes?id=en-b1', '/reception/groups?t=g-en-b1', '/reception/account',
-    '/register', '/staff/login', '/owner', '/owner/staff', '/owner/members', '/owner/account', '/support-desk', '/support-desk/staff', '/supervisor']) {
+    '/register', '/staff/login', '/owner', '/owner/staff', '/owner/members', '/owner/account', '/support-desk', '/support-desk/staff', '/supervisor', '/supervisor/classes', '/supervisor/calendar', '/supervisor/makeups', '/supervisor/students', '/supervisor/teachers',
+    '/owner/reports', '/owner/activity', '/owner/security', '/owner/classes', '/owner/enrol']) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-forwarded-for': testIp() } })
     await ctx.addInitScript((t) => localStorage.setItem('fartash-theme', t), theme)
     // panel pages need a real session; /login and /staff/login would redirect away with one, so only set it there

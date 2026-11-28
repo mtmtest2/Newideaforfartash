@@ -7,6 +7,8 @@ import { fa } from '../lib/fa'
 import Shell, { Skeleton, type NavItem } from '../panel/Shell'
 import { Chip, Empty, Icon, Modal } from '../panel/ui'
 import { api, authApi, ensureStaff, logoutStaff, type StaffRole, type StaffUser } from '../auth/client'
+import { Calendar, ClassDetail, Classes, Makeups, SchoolHome, Students, Teachers } from './school/pages'
+import { OwnerActivity, OwnerHome, OwnerReports, OwnerSecurity } from './owner'
 import { ChangePassword, OneTimeSecret, ROLE_LABEL, RoleChip, RowActions, StatusChips, fmtCount, suggestPassword, useLoad, when, type Overview, type Row } from './parts'
 
 type Area = 'owner' | 'support' | 'supervisor'
@@ -14,7 +16,7 @@ const BASE: Record<Area, string> = { owner: '/owner', support: '/support-desk', 
 const APP: Record<Area, string> = { owner: 'داشبورد مالک فرتاش', support: 'داشبورد پشتیبانی فرتاش', supervisor: 'داشبورد سوپروایزر فرتاش' }
 
 /** Modules proposed for discussion with the school — nothing here is built yet. */
-const IDEAS: Record<Area, { title: string; text: string }[]> = {
+const IDEAS: Record<'owner' | 'support', { title: string; text: string }[]> = {
   owner: [
     { title: 'گزارش مالی', text: 'درآمد ماهانه، پرداخت‌ها و بدهی زبان‌آموزان (بعد از اتصال درگاه پرداخت).' },
     { title: 'ثبت‌نام و ظرفیت کلاس‌ها', text: 'تعداد ثبت‌نام هر دوره، کلاس‌های پر و کلاس‌های کم‌جمعیت.' },
@@ -28,12 +30,7 @@ const IDEAS: Record<Area, { title: string; text: string }[]> = {
     { title: 'پیامک گروهی', text: 'اطلاع‌رسانی تغییر ساعت کلاس یا تعطیلی به یک کلاس یا همه.' },
     { title: 'سوابق هر زبان‌آموز', text: 'دوره‌ها، پرداخت‌ها و تیکت‌های یک نفر در یک صفحه.' },
   ],
-  supervisor: [
-    { title: 'نظارت بر کلاس‌ها', text: 'ورود بی‌صدا به کلاس زنده و ثبت گزارش بازدید.' },
-    { title: 'ارزیابی اساتید', text: 'فرم ارزیابی دوره‌ای و دیدن روند هر استاد.' },
-    { title: 'گزارش حضور و غیاب', text: 'غیبت‌های پشت‌سرهم زبان‌آموزان و کلاس‌های تشکیل‌نشده.' },
-    { title: 'کیفیت تکالیف', text: 'تکالیف تصحیح‌نشده و میانگین نمرهٔ هر کلاس.' },
-  ],
+
 }
 
 export default function StaffPanel({ area }: { area: Area }) {
@@ -52,22 +49,55 @@ export default function StaffPanel({ area }: { area: Area }) {
     return () => { live = false }
   }, [role, navigate])
 
-  const nav: NavItem[] = area === 'supervisor'
-    ? [{ to: base, label: 'پیشخوان', icon: Icon.home, end: true }, { to: `${base}/account`, label: 'حساب من', icon: Icon.user }]
-    : [
-      { to: base, label: 'پیشخوان', icon: Icon.home, end: true },
-      { to: `${base}/staff`, label: area === 'owner' ? 'کارکنان' : 'اساتید و پذیرش', short: 'کارکنان', icon: Icon.users },
-      { to: `${base}/members`, label: 'زبان‌آموزان', short: 'کاربران', icon: Icon.courses },
-      { to: `${base}/account`, label: 'حساب من', icon: Icon.user },
-    ]
+  const nav: NavItem[] = area === 'supervisor' ? [
+    { to: base, label: 'پیشخوان', icon: Icon.home, end: true },
+    { to: `${base}/classes`, label: 'کلاس‌ها', icon: Icon.users },
+    { to: `${base}/calendar`, label: 'تقویم کلاس‌ها', short: 'تقویم', icon: Icon.calendar },
+    { to: `${base}/makeups`, label: 'جبرانی‌ها', icon: Icon.clock },
+    { to: `${base}/students`, label: 'زبان‌آموزان و ثبت‌نام', short: 'زبان‌آموزان', icon: Icon.courses },
+    { to: `${base}/teachers`, label: 'اساتید', icon: Icon.checklist },
+    { to: `${base}/account`, label: 'حساب من', icon: Icon.user },
+  ] : area === 'owner' ? [
+    { to: base, label: 'پیشخوان', icon: Icon.home, end: true },
+    { to: `${base}/reports`, label: 'گزارش‌ها', icon: Icon.chart },
+    { to: `${base}/classes`, label: 'کلاس‌ها', icon: Icon.users },
+    { to: `${base}/calendar`, label: 'تقویم کلاس‌ها', short: 'تقویم', icon: Icon.calendar },
+    { to: `${base}/makeups`, label: 'جبرانی‌ها', icon: Icon.clock },
+    { to: `${base}/enrol`, label: 'ثبت‌نام در کلاس', icon: Icon.courses },
+    { to: `${base}/staff`, label: 'کارکنان', icon: Icon.checklist },
+    { to: `${base}/members`, label: 'حساب‌های کاربران', short: 'کاربران', icon: Icon.user },
+    { to: `${base}/activity`, label: 'گزارش رویدادها', short: 'رویدادها', icon: Icon.news },
+    { to: `${base}/security`, label: 'امنیت', icon: Icon.lock },
+    { to: `${base}/account`, label: 'حساب من', icon: Icon.user },
+  ] : [
+    { to: base, label: 'پیشخوان', icon: Icon.home, end: true },
+    { to: `${base}/staff`, label: 'اساتید و پذیرش', short: 'کارکنان', icon: Icon.users },
+    { to: `${base}/members`, label: 'زبان‌آموزان', short: 'کاربران', icon: Icon.courses },
+    { to: `${base}/account`, label: 'حساب من', icon: Icon.user },
+  ]
+  const tabs = area === 'support' ? nav.map((n) => n.to) : [base, `${base}/classes`, `${base}/calendar`, `${base}/makeups`]
+  const as = area === 'support' ? 'support' : area
   const logout = async () => { await logoutStaff(role); navigate(`/staff/login/${role}`, { replace: true }) }
 
   return (
-    <Shell nav={nav} tabs={nav.map((n) => n.to)} user={me ? { name: me.name, role: ROLE_LABEL[role] } : null} profileHref={`${base}/account`}
+    <Shell nav={nav} tabs={tabs} user={me ? { name: me.name, role: ROLE_LABEL[role] } : null} profileHref={`${base}/account`}
       appName={APP[area]} notices={[]} noticeKey={`fartash-notices-${area}`} now={null} onLogout={() => void logout()}>
       {!me ? <Skeleton /> : (
         <Routes>
-          <Route index element={area === 'supervisor' ? <SupervisorHome me={me} /> : <Home me={me} area={area} />} />
+          <Route index element={area === 'supervisor' ? <SchoolHome as={as} base={base} name={me.name} /> : area === 'owner' ? <OwnerHome name={me.name} base={base} /> : <Home me={me} area={area} />} />
+          {area !== 'support' && <>
+            <Route path="classes" element={<Classes as={as} base={base} />} />
+            <Route path="classes/:id" element={<ClassDetail as={as} base={base} />} />
+            <Route path="calendar" element={<Calendar as={as} base={base} />} />
+            <Route path="makeups" element={<Makeups as={as} base={base} />} />
+            <Route path={area === 'owner' ? 'enrol' : 'students'} element={<Students as={as} base={base} />} />
+            <Route path="teachers" element={<Teachers as={as} base={base} />} />
+          </>}
+          {area === 'owner' && <>
+            <Route path="reports" element={<OwnerReports />} />
+            <Route path="activity" element={<OwnerActivity />} />
+            <Route path="security" element={<OwnerSecurity />} />
+          </>}
           {area !== 'supervisor' && <Route path="staff" element={<StaffAccounts me={me} />} />}
           {area !== 'supervisor' && <Route path="members" element={<Members />} />}
           <Route path="account" element={<Account me={me} onChange={setMe} />} />
@@ -125,12 +155,12 @@ function Home({ me, area }: { me: StaffUser; area: Area }) {
           ) : <p className="p-muted">{o ? 'هنوز رویدادی ثبت نشده است.' : '…'}</p>}
         </section>
       </div>
-      <Ideas area={area} />
+      {area !== 'supervisor' && <Ideas area={area} />}
     </div>
   )
 }
 
-function Ideas({ area }: { area: Area }) {
+function Ideas({ area }: { area: 'owner' | 'support' }) {
   return (
     <section className="p-card a-ideas">
       <header className="p-card-head"><h2>امکانات پیشنهادی برای این داشبورد</h2><Chip tone="muted">هنوز ساخته نشده</Chip></header>
@@ -139,18 +169,6 @@ function Ideas({ area }: { area: Area }) {
         {IDEAS[area].map((i) => <li key={i.title}><b>{i.title}</b><small>{i.text}</small></li>)}
       </ul>
     </section>
-  )
-}
-
-function SupervisorHome({ me }: { me: StaffUser }) {
-  return (
-    <div className="p-page p-dash">
-      <h2 className="p-greet">سلام {me.name.trim().split(/\s+/)[0]}</h2>
-      <section className="p-card">
-        <Empty icon={Icon.checklist(28)} title="داشبورد سوپروایزر در حال آماده‌سازی است" text="حساب شما فعال است. امکانات این داشبورد بعد از هماهنگی با موسسه اضافه می‌شود." />
-      </section>
-      <Ideas area="supervisor" />
-    </div>
   )
 }
 

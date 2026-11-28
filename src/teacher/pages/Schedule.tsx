@@ -1,7 +1,6 @@
-import { WeekSchedule } from '../../panel/pages/Schedule'
-import { useTeacherPanel } from '../context'
+// The real timetable from the supervisor (classes, cancellations, make-ups). Teachers can report a session as not held.
+import { MySchedule } from '../../staff/school/mine'
 
 export default function Schedule() {
-  const { now, courses } = useTeacherPanel()
-  return <WeekSchedule now={now} courses={courses} emptyDay="کلاسی ندارید" />
+  return <MySchedule as="teacher" />
 }

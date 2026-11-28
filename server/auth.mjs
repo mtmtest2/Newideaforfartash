@@ -135,8 +135,42 @@ export function createAuth({ SITE, CMS, SECRET, log }) {
     return next === home || next.startsWith(home + '/') ? next : home
   }
 
-  /** Handles /api/auth/*. Returns true when the request was answered. */
+  /** /api/school/* → CMS /api/school/*, with the session of the role named by ?as= (member, teacher, supervisor, owner, support). */
+  async function school(req, res, pathname, searchParams) {
+    if (!enabled) { sendJson(res, 503, { error: 'unavailable' }); return true }
+    const as = searchParams.get('as')
+    const slot = as === 'member' ? 'member' : STAFF_ROLES.includes(as) ? as : null
+    const token = slot && tokenOf(req, slot)
+    if (!token) { sendJson(res, 401, { error: 'unauthenticated', message: 'وارد نشده‌اید.' }); return true }
+    const clientIp = ip(req)
+    const rest = pathname.slice('/api/school'.length)
+    if (!/^\/[a-z0-9\-/]{1,80}$/.test(rest)) { sendJson(res, 404, { error: 'not_found' }); return true }
+    const q = new URLSearchParams()
+    for (const [k, v] of searchParams) if (k !== 'as' && /^[a-z]{1,12}$/.test(k)) q.set(k, v.slice(0, 80))
+    let body
+    if (req.method === 'POST') {
+      if (!sameOrigin(req) || !String(req.headers['content-type'] || '').startsWith('application/json')) { sendJson(res, 403, { error: 'forbidden', message: 'درخواست نامعتبر' }); return true }
+      const wait = limited(`admin:school:${clientIp}`, ...LIMITS.admin)
+      if (wait) { sendJson(res, 429, { error: 'rate_limited', message: 'تعداد درخواست‌ها زیاد است؛ کمی صبر کنید.' }); return true }
+      body = await readBody(req)
+      if (!body) { sendJson(res, 400, { error: 'bad_request', message: 'درخواست نامعتبر' }); return true }
+    } else if (req.method === 'GET') {
+      if (limited(`read:${clientIp}`, ...LIMITS.read)) { sendJson(res, 429, { error: 'rate_limited' }); return true }
+    } else { sendJson(res, 405, { error: 'method_not_allowed' }); return true }
+    const r = await fetch(CMS + '/api/school' + rest + (q.size ? `?${q}` : ''), {
+      method: req.method, signal: AbortSignal.timeout(20000),
+      headers: { 'x-fartash-internal': SECRET, 'x-fartash-client-ip': clientIp, authorization: `JWT ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    }).catch(() => null)
+    if (!r) { sendJson(res, 502, { error: 'unavailable', message: 'سرور در دسترس نیست.' }); return true }
+    let data = null
+    try { data = await r.json() } catch { /* empty */ }
+    sendJson(res, r.status, data ?? { error: 'unavailable' }); return true
+  }
+
+  /** Handles /api/auth/* and /api/school/*. Returns true when the request was answered. */
   async function handle(req, res, pathname, searchParams) {
+    if (pathname.startsWith('/api/school/')) return school(req, res, pathname, searchParams)
     if (!pathname.startsWith('/api/auth/')) return false
     if (!enabled) { sendJson(res, 503, { error: 'auth_unavailable', message: 'ورود موقتاً در دسترس نیست.' }); return true }
     let rest = pathname.slice('/api/auth/'.length)
@@ -163,7 +197,7 @@ export function createAuth({ SITE, CMS, SECRET, log }) {
       sendJson(res, 200, { user: user ?? null, home: user ? homeOf(user) : null }, stale ? { 'Set-Cookie': clear(slot) } : {}); return true
     }
     // admin API: the owner's session if present, else support's (owner can do everything support can)
-    const adminSlot = admin ? (tokenOf(req, 'owner') ? 'owner' : 'support') : null
+    const adminSlot = admin ? (role === 'owner' || role === 'support' ? role : tokenOf(req, 'owner') ? 'owner' : 'support') : null
     if (admin && method === 'GET') {
       const token = tokenOf(req, adminSlot)
       if (!token) { sendJson(res, 401, { error: 'unauthenticated' }); return true }
