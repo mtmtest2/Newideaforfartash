@@ -83,6 +83,8 @@ export interface Config {
     staff: Staff;
     members: Member;
     'otp-challenges': OtpChallenge;
+    classes: Class;
+    'class-sessions': ClassSession;
     'audit-logs': AuditLog;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -113,6 +115,8 @@ export interface Config {
     staff: StaffSelect<false> | StaffSelect<true>;
     members: MembersSelect<false> | MembersSelect<true>;
     'otp-challenges': OtpChallengesSelect<false> | OtpChallengesSelect<true>;
+    classes: ClassesSelect<false> | ClassesSelect<true>;
+    'class-sessions': ClassSessionsSelect<false> | ClassSessionsSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -1041,6 +1045,58 @@ export interface OtpChallenge {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "classes".
+ */
+export interface Class {
+  id: number;
+  title: string;
+  language: 'en' | 'de' | 'fr' | 'ar' | 'tr';
+  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+  teacher: number | Staff;
+  students?: (number | Member)[] | null;
+  capacity: number;
+  mode: 'online' | 'in-person';
+  room?: string | null;
+  meetingUrl?: string | null;
+  startDate: string;
+  endDate: string;
+  slots?:
+    | {
+        weekday: number;
+        start: string;
+        minutes: number;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'active' | 'paused' | 'archived';
+  color?: ('lime' | 'navy' | 'sky' | 'rose' | 'amber') | null;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "class-sessions".
+ */
+export interface ClassSession {
+  id: number;
+  class: number | Class;
+  startsAt: string;
+  endsAt: string;
+  status: 'scheduled' | 'cancelled';
+  kind: 'regular' | 'makeup' | 'extra';
+  makeupFor?: (number | null) | ClassSession;
+  makeup?: (number | null) | ClassSession;
+  cancelReason?: string | null;
+  cancelledBy?: string | null;
+  cancelledAt?: string | null;
+  movedFrom?: string | null;
+  topic?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * هر تغییر محتوا و تنظیمات این‌جا ثبت می‌شود و قابل ویرایش یا حذف نیست.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1272,6 +1328,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'otp-challenges';
         value: number | OtpChallenge;
+      } | null)
+    | ({
+        relationTo: 'classes';
+        value: number | Class;
+      } | null)
+    | ({
+        relationTo: 'class-sessions';
+        value: number | ClassSession;
       } | null)
     | ({
         relationTo: 'audit-logs';
@@ -1951,6 +2015,56 @@ export interface OtpChallengesSelect<T extends boolean = true> {
   expiresAt?: T;
   attempts?: T;
   consumedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "classes_select".
+ */
+export interface ClassesSelect<T extends boolean = true> {
+  title?: T;
+  language?: T;
+  level?: T;
+  teacher?: T;
+  students?: T;
+  capacity?: T;
+  mode?: T;
+  room?: T;
+  meetingUrl?: T;
+  startDate?: T;
+  endDate?: T;
+  slots?:
+    | T
+    | {
+        weekday?: T;
+        start?: T;
+        minutes?: T;
+        id?: T;
+      };
+  status?: T;
+  color?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "class-sessions_select".
+ */
+export interface ClassSessionsSelect<T extends boolean = true> {
+  class?: T;
+  startsAt?: T;
+  endsAt?: T;
+  status?: T;
+  kind?: T;
+  makeupFor?: T;
+  makeup?: T;
+  cancelReason?: T;
+  cancelledBy?: T;
+  cancelledAt?: T;
+  movedFrom?: T;
+  topic?: T;
   updatedAt?: T;
   createdAt?: T;
 }

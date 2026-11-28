@@ -19,6 +19,7 @@ export type Permission =
   | 'media.write' | 'media.delete' | 'private.read' | 'private.write'
   | 'settings.write' | 'flags.write' | 'audit.read' | 'staff.read' | 'staff.self'
   | 'accounts.members' | 'accounts.staff.basic' | 'accounts.staff.all'
+  | 'school.manage' | 'school.read' | 'reports.read'
 
 const CONTENT: Permission[] = [
   'content.read', 'content.write', 'content.publish', 'content.delete',
@@ -27,10 +28,11 @@ const CONTENT: Permission[] = [
 ]
 const MATRIX: Record<StaffRole, Permission[]> = {
   // owner: everything, including creating/changing any staff account (owner and support included)
-  owner: [...CONTENT, 'accounts.members', 'accounts.staff.basic', 'accounts.staff.all'],
+  owner: [...CONTENT, 'accounts.members', 'accounts.staff.basic', 'accounts.staff.all', 'school.manage', 'school.read', 'reports.read'],
   // support: content hub + student accounts + teacher/reception accounts (never owner/support/supervisor)
-  support: [...CONTENT, 'accounts.members', 'accounts.staff.basic'],
-  supervisor: [],
+  support: [...CONTENT, 'accounts.members', 'accounts.staff.basic', 'school.read'],
+  // supervisor: classes, enrolment, timetable, cancellations and make-ups (no content, no accounts)
+  supervisor: ['school.manage', 'school.read', 'reports.read'],
   reception: [],
   teacher: [],
 }

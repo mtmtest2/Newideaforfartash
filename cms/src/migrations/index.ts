@@ -4,6 +4,7 @@ import * as migration_20261127_170000_audit_append_only from './20261127_170000_
 import * as migration_20261127_214223_dashboard_review from './20261127_214223_dashboard_review';
 import * as migration_20261127_214454_drop_visible_cards from './20261127_214454_drop_visible_cards';
 import * as migration_20261127_222909_identity from './20261127_222909_identity';
+import * as migration_20261128_192152_school from './20261128_192152_school';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261127_222909_identity.up,
     down: migration_20261127_222909_identity.down,
-    name: '20261127_222909_identity'
+    name: '20261127_222909_identity',
+  },
+  {
+    up: migration_20261128_192152_school.up,
+    down: migration_20261128_192152_school.down,
+    name: '20261128_192152_school'
   },
 ];

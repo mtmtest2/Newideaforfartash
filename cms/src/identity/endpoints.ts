@@ -392,7 +392,39 @@ const memberAction: Endpoint = { path: '/identity/admin/members/:id', method: 'p
   return act(req, 'member', id, b)
 }) }
 
-export const identityEndpoints: Endpoint[] = [
+/* ---------------- owner: full event log and security view ---------------- */
+const auditList: Endpoint = { path: '/identity/admin/audit', method: 'get', handler: internal(async (req) => {
+  if (!staffActor(req) || !can(req, 'audit.read') || !can(req, 'accounts.staff.all')) return forbid()
+  const sp = new URL(req.url ?? 'http://x').searchParams
+  const page = Math.max(1, Math.min(1000, Number(sp.get('page')) || 1))
+  const q = (sp.get('q') ?? '').trim().slice(0, 60)
+  const group = sp.get('group')
+  const GROUPS: Record<string, string[]> = { security: ['auth', 'staff', 'members'], school: ['classes', 'class-sessions'], content: ['articles', 'teachers', 'courses', 'events', 'languages', 'pages', 'media', 'authors', 'categories', 'tags', 'redirects', 'private-files'] }
+  const and: Where[] = []
+  if (group && GROUPS[group]) and.push({ entity: { in: GROUPS[group] } })
+  else if (group === 'settings') and.push({ entity: { like: 'global:' } })
+  if (q) and.push({ or: [{ summary: { like: q } }, { actorName: { like: q } }] })
+  const r = await req.payload.find({ collection: 'audit-logs', overrideAccess: true, req, depth: 0, limit: 30, page, sort: '-createdAt', where: and.length ? { and } : undefined })
+  return json({ docs: r.docs.map((d) => ({ id: d.id, summary: d.summary, actor: d.actorName, role: d.actorRole, entity: d.entity, action: d.action, at: d.createdAt, when: faDateTime(d.createdAt as string) })),
+    page: r.page, totalPages: r.totalPages, totalDocs: r.totalDocs })
+}) }
+
+const security: Endpoint = { path: '/identity/admin/security', method: 'get', handler: internal(async (req) => {
+  if (!staffActor(req) || !can(req, 'accounts.staff.all')) return forbid()
+  const p = req.payload, now = new Date().toISOString()
+  const week = new Date(Date.now() - 7 * 864e5).toISOString()
+  const locked = async (collection: 'members' | 'staff') => (await p.find({ collection, overrideAccess: true, req, depth: 0, limit: 50, showHiddenFields: true, where: { lockUntil: { greater_than: now } } })).docs
+    .map((d) => ({ id: d.id, kind: collection === 'staff' ? 'staff' : 'member', name: d.name, username: d.username, until: d.lockUntil }))
+  const failed = await p.find({ collection: 'audit-logs', overrideAccess: true, req, depth: 0, limit: 10, sort: '-createdAt', where: { and: [{ action: { equals: 'auth.login.failed' } }, { createdAt: { greater_than: week } }] } })
+  const db = p.db as unknown as { drizzle: { execute: (q: unknown) => Promise<{ rows: { n: string }[] }> } }
+  const live = async (t: string) => Number((await db.drizzle.execute(sql.raw(`SELECT count(*)::int AS n FROM "cms"."${t}" WHERE "expires_at" > now()`))).rows[0]?.n ?? 0)
+  const [lm, ls, staffSessions, memberSessions, logins7] = await Promise.all([locked('members'), locked('staff'), live('staff_sessions'), live('members_sessions'),
+    p.count({ collection: 'audit-logs', overrideAccess: true, req, where: { and: [{ action: { equals: 'auth.login' } }, { createdAt: { greater_than: week } }] } })])
+  return json({ locked: [...ls, ...lm], failed7: failed.totalDocs, failedRecent: failed.docs.map((d) => ({ id: d.id, summary: d.summary, when: faDateTime(d.createdAt as string), ip: (d.after as Doc)?.ip ?? null })),
+    sessions: { staff: staffSessions, members: memberSessions }, staffLogins7: logins7.totalDocs, otpEnabled: !!smsProvider() })
+}) }
+
+export const identityEndpoints: Endpoint[] = [auditList, security, 
   config, register, login, otpRequest, otpVerify, me, logout, password, profile,
   overview, listStaff, createStaff, staffAction, listMembers, memberAction,
 ]

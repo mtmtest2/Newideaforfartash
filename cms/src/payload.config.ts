@@ -11,6 +11,8 @@ import { PrivateFiles } from './collections/PrivateFiles'
 import { Staff } from './collections/Staff'
 import { Members, OtpChallenges } from './collections/Members'
 import { identityEndpoints } from './identity/endpoints'
+import { Classes, ClassSessions } from './school/collections'
+import { schoolEndpoints } from './school/endpoints'
 import { Articles, Authors, Categories, Courses, Events, Languages, Pages, Redirects, Tags, Teachers } from './collections/content'
 import { FeatureFlags } from './globals/FeatureFlags'
 import { HomeLayout, Navigation, SiteSettings } from './globals/site'
@@ -45,7 +47,7 @@ export default buildConfig({
   i18n: { supportedLanguages: { fa }, fallbackLanguage: 'fa' },
   collections: [
     Articles, Teachers, Courses, Events, Languages, Pages, Authors, Categories, Tags, Media, PrivateFiles, Redirects,
-    Staff, Members, OtpChallenges, AuditLogs,
+    Staff, Members, OtpChallenges, Classes, ClassSessions, AuditLogs,
   ],
   globals: [HomeLayout, Navigation, SiteSettings, FeatureFlags],
   editor: articleEditor,
@@ -61,7 +63,7 @@ export default buildConfig({
   upload: { limits: { fileSize: 20 * 1024 * 1024 } },
   graphQL: { disable: true }, // not used; smaller attack surface
   telemetry: false,
-  endpoints: [...identityEndpoints, ...publicEndpoints, ...monitoringEndpoints, ...adminEndpoints],
+  endpoints: [...identityEndpoints, ...schoolEndpoints, ...publicEndpoints, ...monitoringEndpoints, ...adminEndpoints],
   // saved filters/columns/sort per list ("ذخیرهٔ فیلتر"), shared or private
   queryPresets: { access: { read: staffOnly, create: staffOnly, update: staffOnly, delete: staffOnly }, constraints: {}, labels: { singular: 'فیلتر ذخیره‌شده', plural: 'فیلترهای ذخیره‌شده' } },
   jobs: {
