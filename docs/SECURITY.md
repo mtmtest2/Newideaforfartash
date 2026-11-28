@@ -22,7 +22,7 @@
 - **Web server:** path-traversal-safe static serving, `/__revalidate` requires the shared key, panel routes `noindex`.
 - **Headers:** `nosniff`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN` and `X-Robots-Tag: noindex` on the CMS.
 
-## Verified by tests (`cms/tests/integration.mjs`, 66 checks; `cms/tests/identity.mjs`, 81 checks)
+## Verified by tests (`cms/tests/integration.mjs`, 66 checks; `cms/tests/identity.mjs`, 83 checks; `cms/tests/school.mjs`, 42 checks)
 Identity: cookie theft/tampering/slot swap, CSRF, open redirect, audience injection, role escalation by support and
 teachers, last-owner protection, lockout, session revocation (logout, password change, deactivation), OTP attempt
 limits and replay, rate limits, enumeration (message + timing), static-file bypass of page guards.

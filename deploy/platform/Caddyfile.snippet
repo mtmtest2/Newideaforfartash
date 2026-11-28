@@ -15,6 +15,7 @@ cms.mrmdev.xyz {
 	respond /api/public/* 404
 	# sign-in / accounts API: only the website server calls it, inside Docker
 	respond /api/identity/* 404
+	respond /api/school/* 404
 	# accounts are created only from the website dashboards / server script (also enforced in the CMS)
 	respond /api/staff/first-register 404
 	respond /support/create-first-user* 404

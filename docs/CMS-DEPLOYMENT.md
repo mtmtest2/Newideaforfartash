@@ -28,6 +28,12 @@ images (mounted read-only from `src/assets/img`). It runs in one transaction and
   get a username from their email (e.g. `support@x.ir` → `support`) and keep their password.
 - Staff sign in at `/staff/login`; students at `/login`. Details: `docs/AUTH.md`.
 
+## Classes and timetable (migration `20261128_192152_school`)
+- Additive: new tables `classes`, `classes_slots`, `classes_rels`, `class_sessions`. Existing data is untouched.
+- Rolling it back is refused once classes exist.
+- Caddy: add `respond /api/school/* 404` to the `cms.` block (already in `Caddyfile.snippet`).
+- Details: `docs/SCHOOL.md`.
+
 ## Updating
 `git pull` → `docker compose … up -d --build` (migrations run automatically before the CMS starts).
 
