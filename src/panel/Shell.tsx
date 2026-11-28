@@ -85,9 +85,10 @@ export default function Shell({ nav, tabs, user, profileHref, appName, notices, 
           </div>
           <div className="p-top-actions">
             {notices && now && <Notifications items={notices} storageKey={noticeKey} now={now} />}
-            <ThemeToggle />
             <Link to={profileHref} className="p-avatar p-avatar-sm" aria-label="پروفایل">{user ? initials(user.name) : ''}</Link>
           </div>
+          {/* phones: logo in the middle, day/night on the left, everything else on the right */}
+          <div className="p-top-theme"><ThemeToggle /></div>
         </header>
         <main className="p-content" id="panel-content">{children}</main>
       </div>
