@@ -1,6 +1,6 @@
 // Shared timetable UI: week calendar, session dialog (cancel / move / make-up with suggestions), class form with
 // Jalali dates, student picker, KPI tiles and small SVG charts. Times are always Tehran time.
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { fa } from '../../lib/fa'
 import { atTehran, DAY, dayStart, fDate, fDay, fDayTime, fMinutes, fTime, fYmd, jMonthLength, MONTHS, minuteOfDay, sameTehranDay, tParts, toGregorian, todayStart, WD_SHORT, WEEKDAYS, ymd, ymdOf } from '../../lib/tehran'
 import { Chip, Icon, Modal } from '../../panel/ui'
@@ -21,7 +21,8 @@ export function useSchool<T>(path: string | null, as: As, q: Record<string, stri
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, as, key, tick, ...deps])
-  return { data, error, reload: () => setTick((t) => t + 1), setData }
+  const reload = useCallback(() => setTick((t) => t + 1), [])
+  return { data, error, reload, setData }
 }
 
 /* ---------- small pieces ---------- */

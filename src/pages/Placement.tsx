@@ -4,6 +4,7 @@ import PageShell from '../components/PageShell'
 import { ArrowLeft, Clock, Phone, User } from '../components/Icons'
 import { PROFS } from '../data'
 import { isIranMobile } from '../lib/fa'
+import { useRequestSubmit } from '../lib/serviceRequests'
 
 const STEPS = [
   'فرم زیر را پر کنید.',
@@ -14,15 +15,14 @@ const STEPS = [
 
 export default function Placement() {
   const [sent, setSent] = useState(false)
-  const [err, setErr] = useState('')
+  const { busy, err, setErr, send } = useRequestSubmit('/api/auth/requests')
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     if (!String(f.get('name') || '').trim()) return setErr('نام و نام‌خانوادگی را وارد کنید.')
     if (!isIranMobile(String(f.get('phone') || ''))) return setErr('شمارهٔ موبایل باید ۱۱ رقم باشد و با ۰۹ شروع شود.')
-    setErr('')
-    setSent(true)
+    if (await send({ ...Object.fromEntries(f), kind: 'placement' })) setSent(true)
   }
 
   return (
@@ -41,8 +41,8 @@ export default function Placement() {
             </div>
           ) : (
             <form onSubmit={submit} noValidate>
-              <label className="field"><span className="sr">نام و نام‌خانوادگی</span><input name="name" placeholder="نام و نام‌خانوادگی" autoComplete="name" /><User width={18} height={18} /></label>
-              <label className="field"><span className="sr">شمارهٔ موبایل</span><input name="phone" placeholder="شمارهٔ موبایل" dir="ltr" inputMode="tel" autoComplete="tel" className="ltr-in" /><Phone width={18} height={18} /></label>
+              <label className="field"><span className="sr">نام و نام‌خانوادگی</span><input name="name" maxLength={80} placeholder="نام و نام‌خانوادگی" autoComplete="name" /><User width={18} height={18} /></label>
+              <label className="field"><span className="sr">شمارهٔ موبایل</span><input name="phone" maxLength={32} placeholder="شمارهٔ موبایل" dir="ltr" inputMode="tel" autoComplete="tel" className="ltr-in" /><Phone width={18} height={18} /></label>
               <label className="select-field">
                 <span>زبان مورد نظر</span>
                 <select name="lang" defaultValue={PROFS[0].lang}>
@@ -56,7 +56,7 @@ export default function Placement() {
                 ))}
               </fieldset>
               {err && <p className="err" role="alert">{err}</p>}
-              <button className="btn btn-primary btn-block" type="submit">ثبت درخواست تعیین سطح <ArrowLeft width={18} height={18} /></button>
+              <button className="btn btn-primary btn-block" type="submit" disabled={busy}>{busy ? 'در حال ثبت…' : 'ثبت درخواست تعیین سطح'} <ArrowLeft width={18} height={18} /></button>
             </form>
           )}
         </div>

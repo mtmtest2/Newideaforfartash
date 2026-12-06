@@ -5,7 +5,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Logo, ThemeToggle } from '../components/Header'
 import { fa } from '../lib/fa'
 import { formatDay, relativeDay } from '../lib/jalali'
-import { Icon, initials } from './ui'
+import { Icon, initials, Modal } from './ui'
 
 export type NavItem = { to: string; label: string; short?: string; icon: (s?: number) => ReactNode; end?: boolean; badge?: number }
 export type NoticeItem = { id: string; kind: 'class' | 'assignment' | 'payment' | 'news' | 'message'; title: string; text: string; date: Date; href?: string }
@@ -36,9 +36,7 @@ type Props = {
 export default function Shell({ nav, tabs, user, profileHref, appName, notices, noticeKey, now, onLogout, children }: Props) {
   const { pathname } = useLocation()
   const [sheet, setSheet] = useState(false)
-  const moreBtn = useRef<HTMLButtonElement>(null)
-  const sheetRef = useRef<HTMLDivElement>(null)
-  const current = nav.find((n) => (n.end ? pathname.replace(/\/$/, '') === n.to : pathname.startsWith(n.to))) ?? nav[0]
+  const current = nav.find((n) => (n.end ? pathname.replace(/\/$/, '') === n.to : (pathname === n.to || pathname.startsWith(`${n.to}/`)))) ?? nav[0]
   const tabItems = nav.filter((n) => tabs.includes(n.to))
   const moreItems = nav.filter((n) => !tabs.includes(n.to))
   const moreBadge = moreItems.some((n) => n.badge)
@@ -46,12 +44,11 @@ export default function Shell({ nav, tabs, user, profileHref, appName, notices, 
   useEffect(() => { document.title = `${current.label} | ${appName}` }, [current.label, appName])
   useEffect(() => { setSheet(false); window.scrollTo({ top: 0 }) }, [pathname])
   useEffect(() => {
-    if (!sheet) return
-    sheetRef.current?.querySelector<HTMLElement>('a, button')?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSheet(false); moreBtn.current?.focus() } }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [sheet])
+    const mobile = window.matchMedia('(max-width: 900px)')
+    const closeOnDesktop = () => { if (!mobile.matches) setSheet(false) }
+    mobile.addEventListener('change', closeOnDesktop)
+    return () => mobile.removeEventListener('change', closeOnDesktop)
+  }, [])
 
   const badge = (n?: number, hidden = false) => (n ? <em aria-hidden={hidden || undefined} aria-label={hidden ? undefined : `${fa(n)} مورد تازه`}>{fa(n)}</em> : null)
 
@@ -99,20 +96,17 @@ export default function Shell({ nav, tabs, user, profileHref, appName, notices, 
             {n.icon(24)}<span>{n.short ?? n.label}</span>{badge(n.badge, true)}
           </NavLink>
         ))}
-        <button ref={moreBtn} type="button" className={!tabs.includes(current.to) ? 'on' : ''} onClick={() => setSheet(true)} aria-expanded={sheet} aria-controls="p-sheet">
+        <button type="button" className={!tabs.includes(current.to) ? 'on' : ''} onClick={() => setSheet(true)} aria-expanded={sheet} aria-haspopup="dialog">
           {Icon.more(24)}<span>بیشتر</span>{moreBadge && <i className="p-tab-dot" aria-hidden="true" />}
         </button>
       </nav>
-      {sheet && (
-        <div className="p-sheet-wrap" onClick={() => setSheet(false)}>
-          <div ref={sheetRef} className="p-sheet" id="p-sheet" role="dialog" aria-modal="true" aria-label="بخش‌های دیگر پنل" onClick={(e) => e.stopPropagation()}>
-            <span className="p-sheet-grip" aria-hidden="true" />
-            {moreItems.map((n) => <NavLink key={n.to} to={n.to}>{n.icon()}<span>{n.label}</span>{badge(n.badge)}</NavLink>)}
-            <Link to="/">{Icon.home()}<span>بازگشت به سایت</span></Link>
-            <button type="button" onClick={onLogout}>{Icon.logout()}<span>خروج از حساب</span></button>
-          </div>
-        </div>
-      )}
+      <Modal open={sheet} bottomSheet title="بخش‌های دیگر پنل" onClose={() => setSheet(false)}>
+        <nav className="p-sheet-links" aria-label="بخش‌های دیگر پنل">
+          {moreItems.map((n) => <NavLink key={n.to} to={n.to} onClick={() => setSheet(false)}>{n.icon()}<span>{n.label}</span>{badge(n.badge)}</NavLink>)}
+          <Link to="/" onClick={() => setSheet(false)}>{Icon.home()}<span>بازگشت به سایت</span></Link>
+          <button type="button" onClick={() => { setSheet(false); onLogout() }}>{Icon.logout()}<span>خروج از حساب</span></button>
+        </nav>
+      </Modal>
     </div>
   )
 }

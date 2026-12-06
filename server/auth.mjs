@@ -73,7 +73,7 @@ export function createAuth({ SITE, CMS, SECRET, log }) {
     return b.n > max ? Math.ceil((b.reset - now) / 1000) : 0
   }
   setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k) }, 60000).unref()
-  const LIMITS = { login: [10, 5 * 60e3], register: [5, 60 * 60e3], 'otp/request': [6, 10 * 60e3], 'otp/verify': [15, 10 * 60e3], password: [10, 15 * 60e3], admin: [120, 60e3], read: [240, 60e3] }
+  const LIMITS = { login: [10, 5 * 60e3], register: [5, 60 * 60e3], 'otp/request': [6, 10 * 60e3], 'otp/verify': [15, 10 * 60e3], password: [10, 15 * 60e3], testimonials: [10, 15 * 60e3], requests: [8, 15 * 60e3], tickets: [15, 15 * 60e3], admin: [120, 60e3], read: [240, 60e3] }
 
   /* ---------- CMS calls ---------- */
   async function call(path, { method = 'GET', token, body, clientIp } = {}) {
@@ -203,7 +203,19 @@ export function createAuth({ SITE, CMS, SECRET, log }) {
       if (!token) { sendJson(res, 401, { error: 'unauthenticated' }); return true }
       if (limited(`read:${clientIp}`, ...LIMITS.read)) { sendJson(res, 429, { error: 'rate_limited' }); return true }
       const q = new URLSearchParams()
-      for (const k of ['q', 'page']) if (searchParams.get(k)) q.set(k, searchParams.get(k).slice(0, 60))
+      const keys = rest === 'admin/testimonials' ? ['status', 'page'] : ['q', 'page']
+      if (rest === 'admin/audit') keys.push('group')
+      if (rest === 'admin/requests') keys.push('kind', 'status')
+      for (const k of keys) if (searchParams.get(k)) q.set(k, searchParams.get(k).slice(0, 60))
+      const r = await call('/' + rest + (q.size ? `?${q}` : ''), { token, clientIp })
+      sendJson(res, r.status, r.data); return true
+    }
+    if (method === 'GET' && ['testimonials', 'tickets'].includes(rest) && aud === 'member') {
+      const token = tokenOf(req, 'member')
+      if (!token) { sendJson(res, 401, { error: 'unauthenticated' }); return true }
+      if (limited(`read:${clientIp}`, ...LIMITS.read)) { sendJson(res, 429, { error: 'rate_limited' }); return true }
+      const q = new URLSearchParams()
+      if (rest === 'tickets' && searchParams.has('page')) q.set('page', searchParams.get('page').slice(0, 10))
       const r = await call('/' + rest + (q.size ? `?${q}` : ''), { token, clientIp })
       sendJson(res, r.status, r.data); return true
     }
@@ -222,6 +234,16 @@ export function createAuth({ SITE, CMS, SECRET, log }) {
       const token = tokenOf(req, adminSlot)
       if (!token) { sendJson(res, 401, { error: 'unauthenticated' }); return true }
       const r = await call('/' + rest, { method: 'POST', token, body, clientIp })
+      sendJson(res, r.status, r.data); return true
+    }
+    if (['testimonials', 'tickets'].includes(rest) && aud === 'member') {
+      const token = tokenOf(req, 'member')
+      if (!token) { sendJson(res, 401, { error: 'unauthenticated' }); return true }
+      const r = await call('/' + rest, { method: 'POST', token, body, clientIp })
+      sendJson(res, r.status, r.data); return true
+    }
+    if (rest === 'requests' && aud === 'member') {
+      const r = await call('/requests', { method: 'POST', body, clientIp })
       sendJson(res, r.status, r.data); return true
     }
     if (rest === 'logout') {

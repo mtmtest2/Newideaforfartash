@@ -1,30 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { CONTACT } from '../../components/Footer'
+import { fa } from '../../lib/fa'
 import { formatDate } from '../../lib/jalali'
-import { usePanel } from '../context'
-import { fieldError } from '../hooks'
+import { REQUEST_STATUS, useRequestSubmit, type RequestPage, type Ticket } from '../../lib/serviceRequests'
+import { useLoad } from '../../staff/parts'
+import { Skeleton } from '../Shell'
 import { Chip, Icon, Modal } from '../ui'
 
-const STATUS = { open: ['در حال بررسی', 'warn'], answered: ['پاسخ داده شد', 'ok'], closed: ['بسته‌شده', 'muted'] } as const
-
 export default function Support() {
-  const { tickets, addTicket } = usePanel()
   const [open, setOpen] = useState(false)
-  const [err, setErr] = useState<{ field: 'subject' | 'message'; msg: string } | null>(null)
   const [sent, setSent] = useState(false)
-
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    const subject = String(f.get('subject') || '').trim(), message = String(f.get('message') || '').trim()
-    const fail = (field: 'subject' | 'message', msg: string) => { setErr({ field, msg }); fieldError(e.currentTarget, field) }
-    if (!subject) return fail('subject', 'موضوع درخواست را بنویسید؛ مثلاً «جابه‌جایی ساعت کلاس».')
-    if (message.length < 10) return fail('message', 'توضیح را کامل‌تر بنویسید؛ دست‌کم ۱۰ حرف.')
-    setErr(null)
-    addTicket({ subject, dept: String(f.get('dept')), last: message })
-    setOpen(false); setSent(true)
-  }
-
+  const [page, setPage] = useState(1)
+  const [refresh, setRefresh] = useState(0)
   return (
     <div className="p-page">
       <div className="p-support-top">
@@ -35,36 +22,54 @@ export default function Support() {
         </div>
         <button type="button" className="btn btn-primary" onClick={() => { setOpen(true); setSent(false) }}>{Icon.plus(20)} درخواست جدید</button>
       </div>
-      {sent && <p className="ok" role="status">درخواست شما ثبت شد. پاسخ را همین‌جا و با پیامک اطلاع می‌دهیم.</p>}
-
-      <section className="p-card">
-        <header className="p-card-head"><h2>درخواست‌های پشتیبانی</h2></header>
-        <ul className="p-tickets">
-          {tickets.map((t) => (
-            <li key={t.id}>
-              <div className="p-ticket-top">
-                <b>{t.subject}</b>
-                <Chip tone={STATUS[t.status][1]}>{STATUS[t.status][0]}</Chip>
-              </div>
-              <p>{t.last}</p>
-              <small className="p-muted"><bdi dir="ltr">{t.id}</bdi> • واحد {t.dept} • {formatDate(t.date)}</small>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <Modal open={open} onClose={() => { setOpen(false); setErr(null) }} title="درخواست پشتیبانی جدید">
-        <form className="p-form" onSubmit={submit} noValidate>
-          <label className="p-field"><span>واحد</span>
-            <select name="dept" defaultValue="آموزش"><option>آموزش</option><option>مالی</option><option>فنی</option></select>
-          </label>
-          <label className="p-field"><span>موضوع</span><input name="subject" autoComplete="off" placeholder="مثلاً جابه‌جایی ساعت کلاس…" aria-invalid={err?.field === 'subject'} aria-describedby={err?.field === 'subject' ? 'err-subject' : undefined} />
-            {err?.field === 'subject' && <small className="err" id="err-subject" role="alert">{err.msg}</small>}</label>
-          <label className="p-field"><span>توضیح</span><textarea name="message" rows={5} placeholder="درخواستتان را کامل بنویسید…" aria-invalid={err?.field === 'message'} aria-describedby={err?.field === 'message' ? 'err-message' : undefined} />
-            {err?.field === 'message' && <small className="err" id="err-message" role="alert">{err.msg}</small>}</label>
-          <button type="submit" className="btn btn-primary btn-block">ثبت درخواست</button>
-        </form>
-      </Modal>
+      {sent && <p className="ok" role="status">درخواست شما ثبت شد. پاسخ تیم پشتیبانی را همین‌جا می‌بینید.</p>}
+      <TicketList key={`${page}-${refresh}`} page={page} onPage={setPage} />
+      {open && <NewTicket close={() => setOpen(false)} onSent={() => {
+        setOpen(false); setSent(true); setPage(1); setRefresh((v) => v + 1)
+      }} />}
     </div>
+  )
+}
+
+function TicketList({ page, onPage }: { page: number; onPage: (page: number) => void }) {
+  const { data, error, reload } = useLoad<RequestPage<Ticket>>(`/api/auth/tickets?page=${page}`)
+  if (error) return <section className="p-card"><p className="err" role="alert">{error}</p><button className="btn btn-ghost" onClick={reload}>تلاش دوباره</button></section>
+  if (!data) return <Skeleton />
+  return (
+    <section className="p-card">
+      <header className="p-card-head"><h2>درخواست‌های پشتیبانی</h2><button className="btn btn-ghost btn-sm" onClick={reload}>به‌روزرسانی</button></header>
+      {data.docs.length ? <ul className="p-tickets">{data.docs.map((t) => (
+        <li key={t.id} className="p-request">
+          <div className="p-ticket-top"><b>{t.subject}</b><Chip tone={REQUEST_STATUS[t.status].tone}>{REQUEST_STATUS[t.status].label}</Chip></div>
+          <p className="p-request-text">{t.message}</p>
+          {t.reply && <div className="p-answer"><b>پاسخ پشتیبانی</b><p className="p-request-text">{t.reply}</p></div>}
+          <small className="p-muted">تیکت {fa(t.id)} • واحد {t.department} • {formatDate(new Date(t.createdAt))}</small>
+        </li>
+      ))}</ul> : <p className="p-muted">هنوز درخواستی ثبت نکرده‌اید.</p>}
+      {(page > 1 || data.totalPages > 1) && <div className="p-btn-row p-review-pages">
+        <button className="btn btn-ghost" disabled={page === 1} onClick={() => onPage(page - 1)}>صفحهٔ قبل</button>
+        <span>صفحهٔ {fa(page)}</span>
+        <button className="btn btn-ghost" disabled={page >= data.totalPages} onClick={() => onPage(page + 1)}>صفحهٔ بعد</button>
+      </div>}
+    </section>
+  )
+}
+
+function NewTicket({ close, onSent }: { close: () => void; onSent: () => void }) {
+  const { busy, err, send } = useRequestSubmit('/api/auth/tickets')
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (await send(Object.fromEntries(new FormData(event.currentTarget)))) onSent()
+  }
+  return (
+    <Modal open onClose={() => { if (!busy) close() }} title="درخواست پشتیبانی جدید">
+      <form className="p-form" onSubmit={submit}>
+        <label className="p-field"><span>واحد</span><select name="department"><option>آموزش</option><option>مالی</option><option>فنی</option></select></label>
+        <label className="p-field"><span>موضوع</span><input name="subject" required maxLength={120} placeholder="مثلاً جابه‌جایی ساعت کلاس…" /></label>
+        <label className="p-field"><span>توضیح</span><textarea name="message" rows={5} required minLength={10} maxLength={1500} /></label>
+        {err && <p className="err" role="alert">{err}</p>}
+        <button type="submit" className="btn btn-primary btn-block" disabled={busy}>{busy ? 'در حال ثبت…' : 'ثبت درخواست'}</button>
+      </form>
+    </Modal>
   )
 }

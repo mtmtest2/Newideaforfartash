@@ -1,54 +1,45 @@
+import { Link } from 'react-router-dom'
+import type { TestimonialDTO } from '../content/types'
+import { fa } from '../lib/fa'
+import { useAutoplay, useCarouselPause, useReveal } from '../lib/hooks'
+import { ChevronLeft, ChevronRight, Leaf, Star } from './Icons'
 import SectionHead from './SectionHead'
-import { ChevronLeft, ChevronRight, Star, Leaf } from './Icons'
-import { useAutoplay, useReveal, useCarouselPause } from '../lib/hooks'
-import av_amir from '../assets/img/av-amir.webp'
-import av_sara from '../assets/img/av-sara.webp'
-import av_woman from '../assets/img/av-woman.webp'
-import av_man from '../assets/img/av-man.webp'
 
-const ITEMS = [
-  { name: 'امیر حسینی‌زاد', role: 'دورهٔ انگلیسی • کسب‌وکار', img: av_amir, text: 'دنبال دوره‌ای بودم که بتوانم انگلیسی را کنار کار و درسم جدی دنبال کنم و فرتاش دقیقاً همین بود. استادها همیشه در دسترس بودند و با حوصله به سؤال‌هایم جواب می‌دادند.' },
-  { name: 'سارا رضایی', role: 'دورهٔ مکالمهٔ پیشرفتهٔ انگلیسی', img: av_sara, text: 'در دورهٔ مکالمهٔ پیشرفته شرکت کردم و از کیفیت مطالب و نظم برنامهٔ دوره واقعاً راضی بودم. حالا با اطمینان خیلی بیشتری انگلیسی صحبت می‌کنم.' },
-  { name: 'نگار احمدی', role: 'دورهٔ آلمانی • مهاجرت', img: av_woman, text: 'کلاس‌های کوچک و تعاملی باعث شد از همان جلسهٔ اول جرأت صحبت کردن پیدا کنم. استادم همیشه بازخورد دقیق و به‌موقع می‌داد.' },
-  { name: 'پویا کریمی', role: 'دورهٔ فرانسوی • تحصیل', img: av_man, text: 'برنامهٔ مرتب و تمرین‌های هدفمند کمک کرد در شش ماه به سطح مورد نیاز دلف برسم. پشتیبانی هم همیشه در دسترس بود.' },
-]
-
-export default function Testimonials() {
+export default function Testimonials({ items }: { items: TestimonialDTO[] }) {
   const ref = useReveal<HTMLElement>()
-  const [hover, pauseHandlers] = useCarouselPause()
-  const { index, go, next, prev } = useAutoplay(ITEMS.length, 6000, hover)
-  const pair = [ITEMS[index], ITEMS[(index + 1) % ITEMS.length]]
+  const [paused, pauseHandlers] = useCarouselPause()
+  const { index, go, next, prev } = useAutoplay(items.length, 6000, paused)
+  const active = index % Math.max(items.length, 1)
+  const visible = items.length > 1 ? [items[active], items[(active + 1) % items.length]] : items
 
   return (
     <section id="testimonials" className="section testi" ref={ref}>
       <div className="bg-shape shape-circle-navy shape-end" />
       <Leaf className="leaf leaf-testi" />
-      <div className="container">
-        <div className="testi-top rv">
-          <SectionHead tag="نظرات زبان‌آموزان" title="داستان موفقیت زبان‌آموزان فرتاش" text="نظر شما برایمان مهم است؛ می‌خواهیم مطمئن شویم از وقتی که برای یادگیری می‌گذارید، بهترین نتیجه را می‌گیرید." />
-          <div className="arrows">
-            <button className="icon-btn ring" onClick={prev} aria-label="نظر قبلی"><ChevronRight /></button>
-            <button className="icon-btn ring" onClick={next} aria-label="نظر بعدی"><ChevronLeft /></button>
-          </div>
+      <div className="container rv" {...pauseHandlers}>
+        <div className="testi-top">
+          <SectionHead tag="نظرات زبان‌آموزان" title="تجربهٔ زبان‌آموزان فرتاش" />
+          {items.length > 1 && <div className="arrows">
+            <button type="button" className="icon-btn ring" onClick={prev} aria-label="نظر قبلی"><ChevronRight /></button>
+            <button type="button" className="icon-btn ring" onClick={next} aria-label="نظر بعدی"><ChevronLeft /></button>
+          </div>}
         </div>
-        <div className="testi-grid rv" {...pauseHandlers}>
-          {pair.map((t, k) => (
-            <figure key={`${index}-${k}`} className="card quote" style={{ '--d': `${k * 90}ms` } as React.CSSProperties}>
+        {items.length ? <div className="testi-grid">
+          {visible.map((item) => (
+            <figure key={item.id} className="card quote">
               <div className="quote-top">
-                <span className="stars" role="img" aria-label="امتیاز ۵ از ۵">{Array.from({ length: 5 }, (_, s) => <Star key={s} width={20} height={20} />)}</span>
+                <span className="stars" role="img" aria-label={`امتیاز ${fa(item.rating)} از ۵`}>{Array.from({ length: item.rating }, (_, i) => <Star key={i} width={20} height={20} />)}</span>
                 <span className="qmark" aria-hidden="true">”</span>
               </div>
-              <blockquote>{t.text}</blockquote>
-              <figcaption>
-                <img src={t.img} alt="" width={56} height={56} loading="lazy" />
-                <span><b>{t.name}</b><small>{t.role}</small></span>
-              </figcaption>
+              <blockquote>{item.text}</blockquote>
+              <figcaption><b>{item.displayName}</b></figcaption>
             </figure>
           ))}
-        </div>
-        <div className="dots rv" role="tablist" aria-label="انتخاب نظر">
-          {ITEMS.map((t, i) => <button key={t.name} role="tab" aria-selected={i === index} aria-label={`نظر ${t.name}`} className={i === index ? 'on' : ''} onClick={() => go(i)} />)}
-        </div>
+        </div> : <p>هنوز نظری منتشر نشده است.</p>}
+        {items.length > 1 && items.length <= 8 && <div className="dots" role="group" aria-label="انتخاب نظر">
+          {items.map((item, i) => <button type="button" key={item.id} aria-current={i === active || undefined} aria-label={`نظر ${item.displayName}`} className={i === active ? 'on' : ''} onClick={() => go(i)} />)}
+        </div>}
+        <Link className="btn btn-ghost testi-submit" to="/panel/testimonials">ثبت تجربهٔ من</Link>
       </div>
     </section>
   )

@@ -126,3 +126,53 @@ html[data-theme='dark'] .fx-cards a, html[data-theme='dark'] .fx-ov-cols > secti
 .fx-preview-btn { justify-self: start; margin: 4px 0 0 !important; }
 .fx-jalali { margin: 6px 0 0; font-size: 13px; opacity: .85; }
 .fx-nowrap { white-space: nowrap; }
+
+/* Lexical parks its inactive floating controls 10,000px offscreen. Keep their
+   measurable boxes in place so the editor can position them when activated. */
+.editor :is(.draggable-block-menu, .link-editor, .draggable-block-target-line)[style*="translate(-10000px"] {
+  transform: none !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  /* Keep transient Payload navigation offsets inside the dashboard viewport. */
+  .template-default { max-inline-size: 100%; overflow-x: clip; }
+
+  /* Payload's mobile table breakout uses physical left offsets. Keep the RTL
+     gutter and make only the table region scroll when columns need more room. */
+  .collection-list .table {
+    display: block;
+    inset-inline: auto;
+    left: auto;
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .collection-list .table::after { content: none; }
+  .app-header__wrapper, .app-header__step-nav-wrapper, .app-header__step-nav, .app-header__step-nav > * { min-width: 0; }
+  .app-header__step-nav-wrapper { overflow: hidden; }
+  .app-header__step-nav .step-nav__home { flex-shrink: 0; }
+  .collection-list__list-selection { inset-inline: 0; }
+  .query-preset-bar, .query-preset-bar__menu { min-width: 0; flex-wrap: wrap; }
+  .query-preset-bar__menu-items { max-width: 100%; }
+
+  .collection-list .table-wrap, .collection-list__tables, .fx-overview, .fx-ov-cols > section { min-width: 0; }
+  .fx-ov-cols, .fx-flag, .fx-mon, .fx-tools { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 640px) {
+  .list-controls .search-bar:has(.search-bar__actions) { grid-template-columns: auto minmax(0, 1fr); }
+  .list-controls .search-bar__actions { grid-column: 1 / -1; grid-row: 2; min-width: 0; flex-wrap: wrap; }
+  .fx-table { display: block; }
+  .fx-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fx-table tbody { display: grid; gap: 10px; }
+  .fx-table tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px; border: 1px solid var(--theme-elevation-150); border-radius: 10px; }
+  .fx-table td { padding: 0; border: 0; }
+  .fx-table td:first-child { font-weight: 700; }
+  .fx-table td[data-label]::before { content: attr(data-label) ' '; font-weight: 600; }
+  .fx-tools li { grid-template-columns: minmax(0, 1fr); }
+  .fx-tools li > button { justify-self: start; }
+}

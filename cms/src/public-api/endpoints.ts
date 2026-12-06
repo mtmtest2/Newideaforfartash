@@ -1,3 +1,4 @@
+import { publicIntroduction } from '../school/teacher-intro'
 // Stable public content API consumed by the Vite site (docs/CONTENT-HUB.md §Public API).
 // Rules: only published content whose publish time has passed; archived/inactive excluded; offline courses only when the
 // feature flag is on (otherwise the routes answer exactly like unknown routes); responses are DTOs, never raw Payload docs;
@@ -172,10 +173,12 @@ async function siteChrome(req: PayloadRequest, f: { offlineCourses: boolean }) {
 
 async function buildHome(req: PayloadRequest, f: { offlineCourses: boolean }) {
     const home = await req.payload.findGlobal({ slug: 'home-layout', overrideAccess: true, req, depth: 0 })
-    const [teachers, articles, events] = await Promise.all([
+    const [teachers, articles, events, testimonials] = await Promise.all([
       req.payload.find({ collection: 'teachers', where: published([...activeTeacher, { showOnHome: { equals: true } }], false), sort: '_order', depth: 2, limit: 24, overrideAccess: true, req }),
       req.payload.find({ collection: 'articles', where: published(), sort: '-publishedAt', depth: 1, limit: 6, overrideAccess: true, req }),
       home.events?.enabled ? req.payload.find({ collection: 'events', where: published([{ showOnHome: { equals: true } }, { endsAt: { greater_than: nowIso() } }]), sort: 'startsAt', depth: 1, limit: 6, overrideAccess: true, req }) : null,
+      req.payload.find({ collection: 'testimonials', where: { status: { equals: 'published' } }, sort: ['-reviewedAt', '-id'],
+        depth: 0, pagination: false, limit: 0, select: { displayName: true, text: true, rating: true }, overrideAccess: true, req }),
     ])
     let courses: ReturnType<typeof courseCard>[] = []
     if (f.offlineCourses) {
@@ -192,6 +195,7 @@ async function buildHome(req: PayloadRequest, f: { offlineCourses: boolean }) {
       ...(await siteChrome(req, f)),
       teachers: { tag: home.teachers?.tag, title: home.teachers?.title, description: home.teachers?.description, items: teachers.docs.map(teacherCard) },
       articles: articles.docs.map(articleCard),
+      testimonials: testimonials.docs.map(({ id, displayName, text, rating }) => ({ id, displayName, text, rating })),
       // absent (not empty) when the feature is off or nothing is configured: the site renders no section at all
       ...(f.offlineCourses && courses.length ? { courses: { tag: home.courses?.tag, title: home.courses?.title, description: home.courses?.description, position: home.courses?.position ?? 'afterClasses', items: courses } } : {}),
       ...(events && events.docs.length ? { events: { title: home.events?.title, items: events.docs.map(eventCard) } } : {}),
@@ -213,7 +217,11 @@ export const publicEndpoints: Endpoint[] = [
   }) },
   { path: '/public/teachers/:slug', method: 'get', handler: guard(async (req) => {
     const r = await req.payload.find({ collection: 'teachers', where: published([...activeTeacher, { slug: { equals: getParam(req, 'slug') } }], false), depth: 2, limit: 1, overrideAccess: true, req })
-    return r.docs[0] ? json(teacherDetail(r.docs[0])) : notFound()
+    const teacher = r.docs[0]
+    if (!teacher) return notFound()
+    const staffId = typeof teacher.staffAccount === 'object' ? teacher.staffAccount?.id : teacher.staffAccount
+    const introduction = await publicIntroduction(req, teacher.id, staffId)
+    return json({ ...teacherDetail(teacher), introduction })
   }) },
 
   { path: '/public/articles', method: 'get', handler: guard(async (req) => {

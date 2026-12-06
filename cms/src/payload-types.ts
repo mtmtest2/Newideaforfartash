@@ -86,6 +86,8 @@ export interface Config {
     classes: Class;
     'class-sessions': ClassSession;
     'audit-logs': AuditLog;
+    testimonials: Testimonial;
+    'service-requests': ServiceRequest;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -118,6 +120,8 @@ export interface Config {
     classes: ClassesSelect<false> | ClassesSelect<true>;
     'class-sessions': ClassSessionsSelect<false> | ClassSessionsSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    'service-requests': ServiceRequestsSelect<false> | ServiceRequestsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -449,6 +453,10 @@ export interface Teacher {
   profileState: 'active' | 'inactive' | 'archived';
   showOnHome?: boolean | null;
   /**
+   * حساب استاد را برای ویرایش معرفی کوتاه انتخاب کنید و پروفایل را منتشر کنید.
+   */
+  staffAccount?: (number | null) | Staff;
+  /**
    * برای اتصال آینده به حساب کاربری استاد (فعلاً خالی). هرگز در سایت نمایش داده نمی‌شود.
    */
   fartashUserId?: string | null;
@@ -550,6 +558,44 @@ export interface Language {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * حساب‌های کارکنان. ساخت و تغییر نقش فقط از داشبورد مالک/پشتیبانی در سایت انجام می‌شود.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "staff".
+ */
+export interface Staff {
+  id: number;
+  name: string;
+  role: 'owner' | 'support' | 'supervisor' | 'reception' | 'teacher';
+  active?: boolean | null;
+  phone?: string | null;
+  lastLoginAt?: string | null;
+  /**
+   * برای اتصال آینده (فعلاً خالی).
+   */
+  fartashUserId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email?: string | null;
+  username: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'staff';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -958,44 +1004,6 @@ export interface Redirect {
   createdAt: string;
 }
 /**
- * حساب‌های کارکنان. ساخت و تغییر نقش فقط از داشبورد مالک/پشتیبانی در سایت انجام می‌شود.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "staff".
- */
-export interface Staff {
-  id: number;
-  name: string;
-  role: 'owner' | 'support' | 'supervisor' | 'reception' | 'teacher';
-  active?: boolean | null;
-  phone?: string | null;
-  lastLoginAt?: string | null;
-  /**
-   * برای اتصال آینده (فعلاً خالی).
-   */
-  fartashUserId?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email?: string | null;
-  username: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'staff';
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "members".
  */
@@ -1141,6 +1149,47 @@ export interface AuditLog {
     | null;
   result?: string | null;
   requestId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: number;
+  member: number | Member;
+  displayName: string;
+  text: string;
+  rating: number;
+  status: 'pending' | 'published' | 'rejected';
+  revision: number;
+  reviewedBy?: (number | null) | Staff;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-requests".
+ */
+export interface ServiceRequest {
+  id: number;
+  requestKey: string;
+  kind: 'placement' | 'consultation' | 'ticket';
+  status: 'open' | 'answered' | 'closed';
+  member?: (number | null) | Member;
+  contactName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  language?: string | null;
+  contactTime?: string | null;
+  department?: string | null;
+  subject?: string | null;
+  message?: string | null;
+  reply?: string | null;
+  revision: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -1530,6 +1579,7 @@ export interface TeachersSelect<T extends boolean = true> {
   slug?: T;
   profileState?: T;
   showOnHome?: T;
+  staffAccount?: T;
   fartashUserId?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2086,6 +2136,45 @@ export interface AuditLogsSelect<T extends boolean = true> {
   after?: T;
   result?: T;
   requestId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  member?: T;
+  displayName?: T;
+  text?: T;
+  rating?: T;
+  status?: T;
+  revision?: T;
+  reviewedBy?: T;
+  reviewedAt?: T;
+  rejectionReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-requests_select".
+ */
+export interface ServiceRequestsSelect<T extends boolean = true> {
+  requestKey?: T;
+  kind?: T;
+  status?: T;
+  member?: T;
+  contactName?: T;
+  phone?: T;
+  email?: T;
+  language?: T;
+  contactTime?: T;
+  department?: T;
+  subject?: T;
+  message?: T;
+  reply?: T;
+  revision?: T;
   updatedAt?: T;
   createdAt?: T;
 }

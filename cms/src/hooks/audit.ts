@@ -19,7 +19,7 @@ export function summarize(doc: Record<string, unknown> | undefined | null) {
 const changedKeys = (a: Record<string, unknown> | undefined, b: Record<string, unknown>) =>
   Object.keys(b).filter((k) => !SECRET_KEYS.test(k) && !['updatedAt', 'createdAt', '_order'].includes(k) && JSON.stringify(a?.[k]) !== JSON.stringify(b[k]))
 
-async function write(req: PayloadRequest, entry: { action: string; entity: string; entityId?: string | number; before?: unknown; after?: unknown; changed?: string[] }) {
+export async function writeAudit(req: PayloadRequest, entry: { action: string; entity: string; entityId?: string | number; before?: unknown; after?: unknown; changed?: string[] }) {
   if (req.context?.skipAudit) return
   const user = req.user as { id: number | string; role?: string; collection?: string; name?: string } | null
   try {
@@ -59,14 +59,14 @@ export const auditChange: CollectionAfterChangeHook = async ({ doc, previousDoc,
         : 'update'
   // autosave writes are noisy and not decisions; the final save/publish is audited
   if (req.query?.autosave === 'true') return doc
-  await write(req, { action, entity: collection.slug, entityId: doc.id, before: summarize(previousDoc), after: summarize(doc), changed: changedKeys(previousDoc, doc) })
+  await writeAudit(req, { action, entity: collection.slug, entityId: doc.id, before: summarize(previousDoc), after: summarize(doc), changed: changedKeys(previousDoc, doc) })
   return doc
 }
 export const auditDelete: CollectionAfterDeleteHook = async ({ doc, req, collection }) => {
-  await write(req, { action: 'delete', entity: collection.slug, entityId: doc.id, before: summarize(doc) })
+  await writeAudit(req, { action: 'delete', entity: collection.slug, entityId: doc.id, before: summarize(doc) })
   return doc
 }
 export const auditGlobal: GlobalAfterChangeHook = async ({ doc, previousDoc, req, global }) => {
-  await write(req, { action: 'update', entity: `global:${global.slug}`, before: summarize(previousDoc), after: summarize(doc), changed: changedKeys(previousDoc, doc) })
+  await writeAudit(req, { action: 'update', entity: `global:${global.slug}`, before: summarize(previousDoc), after: summarize(doc), changed: changedKeys(previousDoc, doc) })
   return doc
 }

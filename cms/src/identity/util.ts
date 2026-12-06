@@ -58,6 +58,14 @@ export const clientIp = (req: PayloadRequest) => (req.headers.get('x-fartash-cli
 export const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 export const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => json({ error, message, ...extra }, status)
 
+export const internal = (fn: (req: PayloadRequest) => Promise<Response>) => async (req: PayloadRequest) => {
+  if (!internalCall(req)) return fail(404, 'not_found', 'Not found')
+  try { return await fn(req) } catch (e) {
+    req.payload.logger.error({ err: e, msg: 'identity endpoint failed' })
+    return fail(500, 'server_error', 'خطای سرور؛ چند لحظه بعد دوباره امتحان کنید.')
+  }
+}
+
 /** Constant-ish response time for credential checks, so "no such user" and "wrong password" look the same. */
 export async function atLeast<T>(ms: number, p: Promise<T>): Promise<T> {
   const start = Date.now()

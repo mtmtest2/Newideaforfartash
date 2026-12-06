@@ -27,6 +27,7 @@ export default function TeacherProfile() {
                 {t.tags.length > 0 && <span>{t.tags.join(' • ')}</span>}
               </p>
             )}
+            {t.introduction && <p className="p-request-text">{t.introduction}</p>}
             <Html html={t.bio} />
             {t.specializations.length > 0 && <><h2>تخصص‌ها</h2><ul className="c-list">{t.specializations.map((s) => <li key={s}>{s}</li>)}</ul></>}
             {t.qualifications.length > 0 && <><h2>مدارک تحصیلی</h2><ul className="c-list">{t.qualifications.map((s) => <li key={s}>{s}</li>)}</ul></>}

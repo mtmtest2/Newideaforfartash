@@ -8,6 +8,8 @@ import Shell, { Skeleton, type NavItem } from '../panel/Shell'
 import { Chip, Empty, Icon, Modal } from '../panel/ui'
 import { api, authApi, ensureStaff, logoutStaff, type StaffRole, type StaffUser } from '../auth/client'
 import { Calendar, ClassDetail, Classes, Makeups, SchoolHome, Students, Teachers } from './school/pages'
+import Testimonials from './Testimonials'
+import Requests from './Requests'
 import { OwnerActivity, OwnerHome, OwnerReports, OwnerSecurity } from './owner'
 import { ChangePassword, OneTimeSecret, ROLE_LABEL, RoleChip, RowActions, StatusChips, fmtCount, suggestPassword, useLoad, when, type Overview, type Row } from './parts'
 
@@ -66,6 +68,8 @@ export default function StaffPanel({ area }: { area: Area }) {
     { to: `${base}/enrol`, label: 'ثبت‌نام در کلاس', icon: Icon.courses },
     { to: `${base}/staff`, label: 'کارکنان', icon: Icon.checklist },
     { to: `${base}/members`, label: 'حساب‌های کاربران', short: 'کاربران', icon: Icon.user },
+    { to: `${base}/requests`, label: 'درخواست‌ها و تیکت‌ها', short: 'درخواست‌ها', icon: Icon.support },
+    { to: `${base}/testimonials`, label: 'نظرهای زبان‌آموزان', short: 'نظرها', icon: Icon.chat },
     { to: `${base}/activity`, label: 'گزارش رویدادها', short: 'رویدادها', icon: Icon.news },
     { to: `${base}/security`, label: 'امنیت', icon: Icon.lock },
     { to: `${base}/account`, label: 'حساب من', icon: Icon.user },
@@ -73,9 +77,11 @@ export default function StaffPanel({ area }: { area: Area }) {
     { to: base, label: 'پیشخوان', icon: Icon.home, end: true },
     { to: `${base}/staff`, label: 'اساتید و پذیرش', short: 'کارکنان', icon: Icon.users },
     { to: `${base}/members`, label: 'زبان‌آموزان', short: 'کاربران', icon: Icon.courses },
+    { to: `${base}/requests`, label: 'درخواست‌ها و تیکت‌ها', short: 'درخواست‌ها', icon: Icon.support },
+    { to: `${base}/testimonials`, label: 'نظرهای زبان‌آموزان', short: 'نظرها', icon: Icon.chat },
     { to: `${base}/account`, label: 'حساب من', icon: Icon.user },
   ]
-  const tabs = area === 'support' ? nav.map((n) => n.to) : [base, `${base}/classes`, `${base}/calendar`, `${base}/makeups`]
+  const tabs = area === 'support' ? [base, `${base}/staff`, `${base}/members`, `${base}/requests`] : [base, `${base}/classes`, `${base}/calendar`, `${base}/makeups`]
   const as = area === 'support' ? 'support' : area
   const logout = async () => { await logoutStaff(role); navigate(`/staff/login/${role}`, { replace: true }) }
 
@@ -100,6 +106,8 @@ export default function StaffPanel({ area }: { area: Area }) {
           </>}
           {area !== 'supervisor' && <Route path="staff" element={<StaffAccounts me={me} />} />}
           {area !== 'supervisor' && <Route path="members" element={<Members />} />}
+          {area !== 'supervisor' && <Route path="requests" element={<Requests role={area} />} />}
+          {area !== 'supervisor' && <Route path="testimonials" element={<Testimonials role={area} />} />}
           <Route path="account" element={<Account me={me} onChange={setMe} />} />
           <Route path="*" element={<Navigate to={base} replace />} />
         </Routes>

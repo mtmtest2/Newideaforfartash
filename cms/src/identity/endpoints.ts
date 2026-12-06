@@ -8,7 +8,7 @@ import { can, MANAGEABLE_ROLES, ROLE_LABELS, STAFF_ROLES, type StaffRole } from 
 import { faDateTime } from '../lib/labels'
 import { isDevProvider, smsProvider } from './sms'
 import { currentSid, issueSession, revokeSessions } from './session'
-import { atLeast, body, cleanName, clientIp, fail, hmac, internalCall, json, normalizePhone, normalizeUsername, passwordProblem, safeEqual } from './util'
+import { atLeast, body, cleanName, clientIp, fail, hmac, internal, json, normalizePhone, normalizeUsername, passwordProblem, safeEqual } from './util'
 
 type Doc = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 type Audience = 'member' | 'staff'
@@ -47,13 +47,6 @@ async function audit(req: PayloadRequest, action: string, entity: string, entity
   })
 }
 
-const internal = (fn: (req: PayloadRequest) => Promise<Response>) => async (req: PayloadRequest) => {
-  if (!internalCall(req)) return fail(404, 'not_found', 'Not found')
-  try { return await fn(req) } catch (e) {
-    req.payload.logger.error({ err: e, msg: 'identity endpoint failed' })
-    return fail(500, 'server_error', 'خطای سرور؛ چند لحظه بعد دوباره امتحان کنید.')
-  }
-}
 /** The signed-in account for this request, only if it belongs to the expected audience and is active. */
 function who(req: PayloadRequest, aud: Audience): Doc | null {
   const u = req.user as Doc | null
@@ -399,7 +392,7 @@ const auditList: Endpoint = { path: '/identity/admin/audit', method: 'get', hand
   const page = Math.max(1, Math.min(1000, Number(sp.get('page')) || 1))
   const q = (sp.get('q') ?? '').trim().slice(0, 60)
   const group = sp.get('group')
-  const GROUPS: Record<string, string[]> = { security: ['auth', 'staff', 'members'], school: ['classes', 'class-sessions'], content: ['articles', 'teachers', 'courses', 'events', 'languages', 'pages', 'media', 'authors', 'categories', 'tags', 'redirects', 'private-files'] }
+  const GROUPS: Record<string, string[]> = { security: ['auth', 'staff', 'members'], school: ['classes', 'class-sessions'], content: ['articles', 'teachers', 'courses', 'events', 'languages', 'pages', 'media', 'authors', 'categories', 'tags', 'redirects', 'private-files', 'testimonials'] }
   const and: Where[] = []
   if (group && GROUPS[group]) and.push({ entity: { in: GROUPS[group] } })
   else if (group === 'settings') and.push({ entity: { like: 'global:' } })

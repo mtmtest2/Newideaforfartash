@@ -55,7 +55,7 @@ export default function Home() {
         )}
         {coursesAt('beforeArticles')}
         <Articles />
-        <Testimonials />
+        <Testimonials items={home.status === 'ready' ? home.data.testimonials ?? [] : []} />
         <Faq />
         <Cta />
       </main>

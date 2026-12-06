@@ -20,16 +20,16 @@ export async function Monitoring({ initPageResult, params, searchParams }: Admin
           {!allowed ? <p>دسترسی به این بخش را ندارید.</p> : (
             <>
               <p className="fx-muted">هر وضعیت همین حالا بررسی شده است. سرویس‌هایی که هنوز ساخته نشده‌اند «راه‌اندازی نشده» نشان داده می‌شوند، نه «سالم».</p>
-              <table className="fx-table">
+              <table className="fx-table" role="table">
                 <caption className="sr-only">نتیجهٔ بررسی سرویس‌ها</caption>
                 <thead><tr><th scope="col">سرویس</th><th scope="col">وضعیت</th><th scope="col">جزئیات</th><th scope="col">راهنما</th></tr></thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {checks.map((c) => (
-                    <tr key={c.key}>
-                      <td>{c.label}</td>
-                      <td><span className={`fx-status s-${c.status}`}>{LABEL[c.status]}</span></td>
-                      <td dir="auto">{c.detail}</td>
-                      <td>{c.hint ?? '—'}</td>
+                    <tr key={c.key} role="row">
+                      <td role="cell">{c.label}</td>
+                      <td role="cell"><span className={`fx-status s-${c.status}`}>{LABEL[c.status]}</span></td>
+                      <td role="cell" dir="auto" data-label="جزئیات:">{c.detail}</td>
+                      <td role="cell" data-label="راهنما:">{c.hint ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

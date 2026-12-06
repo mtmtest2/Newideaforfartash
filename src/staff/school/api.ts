@@ -1,7 +1,7 @@
 // Client for /api/school/* (timetable). `as` names whose session is used: supervisor, owner, support, teacher or member.
 import { api } from '../../auth/client'
 
-export type As = 'supervisor' | 'owner' | 'support' | 'teacher' | 'member'
+export type As = 'supervisor' | 'owner' | 'support' | 'teacher' | 'member' | 'reception'
 export type SlotT = { weekday: number; start: string; minutes: number }
 export type ClassT = {
   id: number; title: string; language: string; languageLabel: string; level: string; teacher: { id: number; name: string }

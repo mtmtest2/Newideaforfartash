@@ -20,18 +20,18 @@ const ROUTES = [
   ...[['teacher', 'ورود اساتید'], ['reception', 'ورود پذیرش'], ['supervisor', 'ورود سوپروایزر'], ['support', 'ورود پشتیبانی'], ['owner', 'ورود مالک']]
     .map(([r, t]) => ({ url: `/staff/login/${r}`, title: `${t} | فرتاش`, description: `${t} فرتاش.`, noindex: true })),
   // Student panel: private, so noindex and not in the sitemap. Prerendered as a skeleton (data is client-only).
-  ...[['', 'داشبورد'], ['/courses', 'دوره‌های من'], ['/schedule', 'برنامهٔ کلاس‌ها'], ['/assignments', 'تکالیف و آزمون‌ها'], ['/messages', 'گروه‌های کلاس'],
-    ['/recordings', 'جلسات ضبط‌شده'], ['/certificates', 'گواهی‌ها'], ['/payments', 'پرداخت‌ها'], ['/support', 'پشتیبانی'], ['/profile', 'پروفایل و تنظیمات']]
+  ...[['', 'داشبورد'], ['/courses', 'دوره‌های من'], ['/schedule', 'برنامهٔ کلاس‌ها'], ['/assignments', 'تکالیف و آزمون‌ها'], ['/attendance', 'حضور و غیاب'], ['/messages', 'گروه‌های کلاس'],
+    ['/recordings', 'جلسات ضبط‌شده'], ['/certificates', 'گواهی‌ها'], ['/payments', 'پرداخت‌ها'], ['/support', 'پشتیبانی'], ['/testimonials', 'نظر من دربارهٔ فرتاش'], ['/profile', 'پروفایل و تنظیمات']]
     .map(([p, t]) => ({ url: '/panel' + p, title: `${t} | پنل فرتاش`, description: 'پنل زبان‌آموزان فرتاش.', noindex: true })),
   // Teacher panel: same treatment.
   ...[['', 'پیشخوان'], ['/classes', 'کلاس‌های من'], ['/schedule', 'برنامهٔ تدریس'], ['/assignments', 'تکالیف و نمره‌دهی'],
     ['/attendance', 'حضور و غیاب'], ['/messages', 'گروه‌های کلاس'], ['/profile', 'پروفایل و تنظیمات']]
     .map(([p, t]) => ({ url: '/teacher' + p, title: `${t} | پنل استاد فرتاش`, description: 'پنل اساتید فرتاش.', noindex: true })),
   // Reception panel: same treatment.
-  ...[['', 'پیشخوان'], ['/classes', 'همهٔ کلاس‌ها'], ['/groups', 'گروه‌های کلاس']]
+  ...[['', 'پیشخوان'], ['/classes', 'همهٔ کلاس‌ها'], ['/groups', 'گروه‌های کلاس'], ['/attendance', 'حضور و غیاب']]
     .map(([p, t]) => ({ url: '/reception' + p, title: `${t} | پنل پذیرش فرتاش`, description: 'پنل پذیرش فرتاش.', noindex: true })),
   // Owner / support / supervisor dashboards: skeletons only, the server checks the role before sending them.
-  ...[['/owner', 'داشبورد مالک'], ['/support-desk', 'داشبورد پشتیبانی'], ['/supervisor', 'داشبورد سوپروایزر']]
+  ...[['/owner', 'داشبورد مالک'], ['/owner/requests', 'درخواست‌ها و تیکت‌ها'], ['/support-desk', 'داشبورد پشتیبانی'], ['/support-desk/requests', 'درخواست‌ها و تیکت‌ها'], ['/supervisor', 'داشبورد سوپروایزر']]
     .map(([u, t]) => ({ url: u, title: `${t} | فرتاش`, description: `${t} فرتاش.`, noindex: true })),
 ]
 

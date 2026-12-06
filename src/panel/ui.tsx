@@ -69,7 +69,7 @@ export function Empty({ icon, title, text, action }: { icon: ReactNode; title: s
 }
 
 /** Modal on the native <dialog>: focus trap, Escape and backdrop are handled by the browser. */
-export function Modal({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, children, wide = false, bottomSheet = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; bottomSheet?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -78,7 +78,7 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
     if (!open && d.open) d.close()
   }, [open])
   return (
-    <dialog ref={ref} className={`p-modal${wide ? ' p-modal-wide' : ''}`} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }} aria-label={title}>
+    <dialog ref={ref} className={`p-modal${wide ? ' p-modal-wide' : ''}${bottomSheet ? ' p-modal-sheet' : ''}`} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }} aria-label={title}>
       <div className="p-modal-in">
         <header><h2>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="بستن">{Icon.close(20)}</button></header>
         {children}

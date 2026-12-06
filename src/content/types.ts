@@ -17,7 +17,7 @@ export type TeacherCardDTO = {
   tags: string[]; level: string; text: string; students: number | null; rating: number | null
 }
 export type TeacherDTO = TeacherCardDTO & {
-  firstName: string; lastName: string; bio: string; languages: { name: string; slug: string; flag: string }[]; levels: string[]
+  firstName: string; lastName: string; bio: string; introduction?: string | null; languages: { name: string; slug: string; flag: string }[]; levels: string[]
   specializations: string[]; qualifications: string[]; certificates: { label: string; year: number | null }[]
   experienceYears: number | null; introVideo: string | null; seo: SeoDTO
 }
@@ -66,9 +66,11 @@ export type PageBlock =
   | { type: 'contact'; title: string | null }
   | { type: 'announcement'; tone: 'info' | 'important'; text: string }
 export type PageDTO = { slug: string; title: string; kind: string; blocks: PageBlock[]; seo: SeoDTO }
+export type TestimonialDTO = { id: number; displayName: string; text: string; rating: number }
 export type HomeDTO = SiteDTO & {
   teachers: { tag?: string; title?: string; description?: string; items: TeacherCardDTO[] }
   articles: ArticleCardDTO[]
+  testimonials?: TestimonialDTO[]
   courses?: { tag?: string; title?: string; description?: string; position: 'afterClasses' | 'afterIntro' | 'beforeArticles'; items: CourseCardDTO[] }
   events?: { title?: string; items: EventCardDTO[] }
 }

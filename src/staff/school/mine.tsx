@@ -10,11 +10,11 @@ import { SessionChips, SessionDialog, WeekCalendar, WeekNav, slotText, useSchool
 export function MySchedule({ as }: { as: 'member' | 'teacher' }) {
   const [from, setFrom] = useState(() => weekStart())
   const { data, reload, error } = useSchool<{ classes: ClassT[]; sessions: SessionT[] }>('/mine', as, { from: new Date(from).toISOString(), to: new Date(from + 7 * DAY).toISOString() })
-  const { data: soon } = useSchool<{ sessions: SessionT[] }>('/mine', as, { from: new Date(Date.now() - 3 * 3600e3).toISOString(), to: new Date(Date.now() + 21 * DAY).toISOString() })
+  const { data: soon } = useSchool<{ classes: ClassT[]; sessions: SessionT[] }>('/mine', as, { from: new Date(Date.now() - 3 * 3600e3).toISOString(), to: new Date(Date.now() + 21 * DAY).toISOString() })
   const [pick, setPick] = useState<SessionT | null>(null)
   const changes = (soon?.sessions ?? []).filter((s) => Date.parse(s.endsAt) > Date.now() && (s.state === 'cancelled' || s.kind !== 'regular' || s.movedFrom))
   const next = (soon?.sessions ?? []).find((s) => ['scheduled', 'live'].includes(s.state) && Date.parse(s.endsAt) > Date.now())
-  const urlOf = (s: SessionT | null) => (s ? data?.classes.find((c) => c.id === s.classId)?.meetingUrl ?? null : null)
+  const urlOf = (s: SessionT | null) => (s ? (soon?.classes ?? data?.classes)?.find((c) => c.id === s.classId)?.meetingUrl ?? null : null)
   if (error) return <div className="p-page"><p className="err" role="alert">{error}</p></div>
   if (data && !data.classes.length) return (
     <div className="p-page"><section className="p-card"><Empty icon={Icon.calendar(28)} title={as === 'teacher' ? 'هنوز کلاسی به شما سپرده نشده' : 'هنوز در کلاسی ثبت نشده‌اید'}
